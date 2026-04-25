@@ -1,43 +1,442 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>慢聊小屋 · 自留地</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-        body {
-            font-family: "Microsoft YaHei", sans-serif;
-            background-color: #f5f5f5;
-            color: #333;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            min-height: 100vh;
-        }
-        .container {
-            text-align: center;
-            padding: 40px;
-        }
-        h1 {
-            font-size: 28px;
-            margin-bottom: 16px;
-        }
-        p {
-            color: #666;
-            font-size: 16px;
-            line-height: 1.8;
-        }
-    </style>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>钓鱼聊天聊天室</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{height: 100%;}
+body{background:#f5f5f5;font-size:14px;color:#333;}
+
+/* 核心：三栏强制等高 */
+.container{
+  display:flex;
+  width:1380px;
+  height: calc(100vh - 40px);
+  margin:20px auto;
+  gap:12px;
+  align-items:stretch;
+}
+.user-list,.main-box,.side-box{
+  height: 100% !important;
+}
+
+/* 左侧 在线玩家列表 */
+.user-list{
+  width:180px;
+  background:#fff;
+  border-radius:8px;
+  padding:12px;
+  display:flex;
+  flex-direction:column;
+}
+.user-list h4{margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid #eee;}
+.user-item{padding:8px 6px;margin:4px 0;border-radius:6px;cursor:pointer;user-select:none;}
+.user-item:hover{background:#f0f0f0;}
+.user-item.active{background:#e6f7ff;color:#1890ff;font-weight:bold;}
+
+/* 中间 主聊天区 */
+.main-box{
+  flex:3;
+  background:#fff;
+  border-radius:8px;
+  padding:15px;
+  display:flex;
+  flex-direction:column;
+}
+
+/* 右侧 个人+私聊 */
+.side-box{
+  width:320px;
+  display:flex;
+  flex-direction:column;
+  gap:15px;
+}
+.info-card{
+  background:#fff;
+  border-radius:8px;
+  padding:15px;
+  display:flex;
+  flex-direction:column;
+  height: 50%;
+}
+
+.chat-log{height:320px;border:1px solid #eee;padding:10px;overflow-y:auto;}
+.system-log{flex:1;border:1px solid #eee;padding:10px;overflow-y:auto;background:#fafafa;}
+.private-log{flex:1;border:1px solid #eee;padding:10px;overflow-y:auto;margin-bottom:10px;}
+.private-title{margin-bottom:8px;font-weight:bold;color:#9c27b0;padding-bottom:6px;border-bottom:1px solid #eee;}
+
+/* 私聊内昵称可点击 */
+.private-name{color:#1890ff;cursor:pointer;font-weight:bold;}
+.private-name:hover{text-decoration:underline;}
+
+.item{margin:6px 0;line-height:1.6;}
+.self{color:#2385ff;}
+.other{color:#666;}
+.private-text{color:#9c27b0;}
+
+.announce-rare{color:#e6a23c;font-weight:bold;font-size:15px;}
+.announce-legend{color:#ff5722;font-weight:bold;font-size:16px;animation:flash 1s infinite alternate;}
+@keyframes flash{from{opacity:1;}to{opacity:0.6;}}
+
+.input-area{display:flex;gap:8px;margin:8px 0;}
+input{flex:1;padding:10px;border:1px solid #ddd;border-radius:6px;font-size:14px;}
+button{padding:10px 14px;border:none;border-radius:6px;background:#409eff;color:#fff;cursor:pointer;font-size:14px;}
+button:hover{opacity:.9;}
+.btn-fish{background:#67c23a;margin:8px 0;width:100%;padding:10px;border-radius:6px;}
+.tip{font-size:12px;color:#999;margin-top:10px;line-height:1.8;}
+
+/* 0~5转固定星星色 */
+.star0{color:#eeeeee;}
+.star1{color:#4cd964;}
+.star2{color:#0099ff;}
+.star3{color:#9c27b0;}
+.star4{color:#f53f3f;}
+.star5{color:#ff7d00;}
+
+/* 手机端自适应 */
+@media screen and (max-width:900px){
+  .container{flex-wrap:wrap;width:100%;height:auto;padding:10px;}
+  .user-list,.main-box,.side-box{width:100%;height:auto;}
+}
+</style>
 </head>
 <body>
-    <div class="container">
-        <h1>💬 慢聊小屋</h1>
-        <p>正在打造松弛的匿名文字聊天室<br>回归初代网络的轻松感，施工中...</p>
+<div class="container">
+  <!-- 左侧：在线玩家列表 -->
+  <div class="user-list">
+    <h4>在线玩家 <span id="onlineNum">1</span></h4>
+    <div id="userListWrap"></div>
+  </div>
+
+  <!-- 中间：公屏+系统公告 -->
+  <div class="main-box">
+    <h3>公共聊天室</h3>
+    <div class="chat-log" id="publicLog"></div>
+    <div class="input-area">
+      <input type="text" id="publicInput" placeholder="输入内容发送公屏..." />
+      <button onclick="sendPublic()">发送</button>
     </div>
+    <h4>系统公告</h4>
+    <div class="system-log" id="systemLog"></div>
+    <div class="tip">
+      【聊天室须知】<br/>
+      1.文明发言，禁止违规、辱骂、广告刷屏；<br/>
+      2.本房间允许私下密聊，谨防诈骗；<br/>
+      3.请勿泄露隐私信息；
+    </div>
+  </div>
+
+  <!-- 右侧：个人资料+私聊 -->
+  <div class="side-box">
+    <div class="info-card">
+      <h4>个人钓鱼资料</h4>
+      <div class="input-area">
+        <input type="text" id="nickInput" placeholder="修改昵称..." maxlength="12" />
+        <button onclick="changeNick()">修改</button>
+      </div>
+      <div id="userInfo"></div>
+      <div class="fish-stat" id="fishStat"></div>
+      <button class="btn-fish" id="fishBtn" onclick="startFish()">开始钓鱼</button>
+    </div>
+    <div class="info-card">
+      <div class="private-title">当前私聊：<span id="targetNick">无</span></div>
+      <div class="private-log" id="privateLog"></div>
+      <div class="input-area">
+        <input type="text" id="privateInput" placeholder="输入私聊消息..." />
+        <button onclick="sendPrivate()">发送</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// 常量配置
+const FISH_INTERVAL = 5000;
+const FISH_RATE = 100 / 360;
+const RATE_NORMAL = 0.7;
+const RATE_RARE = 0.2;
+const RATE_LEGEND = 0.1;
+const STAR_NEED = [0,100,200,300,400,500];
+const REINCARNATE_NEED = 1000;
+const MSG_SEC = [12,12,24,36,48,60];
+const REINC_SEC = 12;
+
+// 0~5转固定样式
+const fixedReincClass = ["star0","star1","star2","star3","star4","star5"];
+// 6转及以上随机色库
+const randomColorPool = [
+  '#ff2e63','#00d2d3','#ff9f43','#a55eea','#26de81',
+  '#fd79a8','#74b9ff','#ffeaa7','#dfe6e9','#fdcb6e',
+  '#6c5ce7','#fd6b6b','#00b894','#e17055','#0984e3'
+];
+
+// 私聊目标
+let targetPrivateUser = "";
+
+// 本地音效初始化
+let audioCtx = null;
+function initAudio(){
+  if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+}
+// 锦鲤音效
+function playKoiSound(){
+  initAudio();
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+  osc.frequency.exponentialRampToValueAtTime(1300, audioCtx.currentTime + 0.15);
+  gain.gain.setValueAtTime(0.25, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.25);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start();
+  osc.stop(audioCtx.currentTime + 0.25);
+}
+// 鲨鱼音效
+function playSharkSound(){
+  initAudio();
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(220, audioCtx.currentTime);
+  osc.frequency.exponentialRampToValueAtTime(110, audioCtx.currentTime + 0.3);
+  gain.gain.setValueAtTime(0.35, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.45);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start();
+  osc.stop(audioCtx.currentTime + 0.45);
+}
+
+// 本地玩家数据
+let userData = JSON.parse(localStorage.getItem("chatFishData")) || {};
+userData.nick = userData.nick || "游客"+Math.floor(Math.random()*9999);
+userData.fishCount = userData.fishCount || 0;
+userData.star = userData.star || 0;
+userData.reincarnate = userData.reincarnate || 0;
+userData.koiCount = userData.koiCount || 0;
+userData.sharkCount = userData.sharkCount || 0;
+
+let fishTimer = null;
+
+// 设置私聊目标
+function setTargetUser(name){
+  targetPrivateUser = name;
+  document.getElementById("targetNick").innerText = name;
+  refreshUserList();
+}
+
+// 获取转生对应星星颜色
+function getStarStyle(reinc){
+  if(reinc <= 5){
+    return `class="${fixedReincClass[reinc]}"`;
+  }
+  const idx = (reinc - 6) % randomColorPool.length;
+  return `style="color:${randomColorPool[idx]}"`;
+}
+// 生成星星HTML
+function getStarHtml(s,r){
+  if(s <= 0) return "";
+  const starTxt = "★".repeat(s);
+  const style = getStarStyle(r);
+  return `<span ${style}>${starTxt}</span> `;
+}
+
+// 刷新在线玩家列表
+function refreshUserList(){
+  const wrap = document.getElementById("userListWrap");
+  const starHtml = getStarHtml(userData.star,userData.reincarnate);
+  const activeClass = targetPrivateUser === userData.nick ? "user-item active" : "user-item";
+  wrap.innerHTML = `
+    <div class="${activeClass}" onclick="setTargetUser('${userData.nick}')">
+        ${starHtml}${userData.nick}
+    </div>
+  `;
+  document.getElementById("onlineNum").innerText = "1";
+}
+
+// 初始化
+function init(){
+  calcStar();
+  renderUserInfo();
+  renderFishStat();
+  refreshUserList();
+  saveData();
+}
+
+// 修改昵称
+function changeNick(){
+  let n = document.getElementById("nickInput").value.trim();
+  if(!n)return alert("昵称不能为空");
+  if(n.length>12)return alert("昵称过长");
+  userData.nick = n;
+  if(targetPrivateUser === "") setTargetUser(n);
+  renderUserInfo();
+  refreshUserList();
+  saveData();
+  document.getElementById("nickInput").value = "";
+}
+
+// 计算星级转生
+function calcStar(){
+  let cnt = userData.fishCount;
+  let reinc = 0,star = 0;
+  if(cnt >= 500){
+    let extra = cnt - 500;
+    reinc = Math.floor(extra / REINCARNATE_NEED);
+    let left = extra % REINCARNATE_NEED;
+    star = Math.floor(left / 100);
+    if(star>5)star=5;
+  }else{
+    for(let i=5;i>=1;i--){
+      if(cnt >= STAR_NEED[i]){star=i;break;}
+    }
+  }
+  userData.star = star;
+  userData.reincarnate = reinc;
+}
+
+// 发言时长
+function getMsgTime(){
+  let t = MSG_SEC[userData.star];
+  if(userData.reincarnate > 0) t = 60;
+  t += userData.reincarnate * REINC_SEC;
+  return t;
+}
+
+// 个人信息渲染
+function renderUserInfo(){
+  let r = userData.reincarnate;
+  let s = userData.star;
+  let lv = "无星级";
+  if(r>0){
+    lv = `${r}转${s}星`;
+  }else if(s>0){
+    lv = `${s}星`;
+  }
+  let html = `
+  <p>昵称：${userData.nick}</p>
+  <p>累计鱼数：${userData.fishCount}</p>
+  <p>等级：${lv}</p>
+  <p>发言留存：${getMsgTime()} 秒</p>
+  `;
+  document.getElementById("userInfo").innerHTML = html;
+}
+
+// 稀有鱼统计
+function renderFishStat(){
+  let html = `
+    <p>锦鲤：${userData.koiCount} 条</p>
+    <p>大鲨鱼：${userData.sharkCount} 条</p>
+  `;
+  document.getElementById("fishStat").innerHTML = html;
+}
+
+// 保存数据
+function saveData(){
+  localStorage.setItem("chatFishData",JSON.stringify(userData));
+}
+
+// 钓鱼逻辑
+function startFish(){
+  if(fishTimer)return alert("正在钓鱼中");
+  document.getElementById("fishBtn").innerText = "钓鱼中...";
+  fishTimer = setInterval(()=>{
+    let rnd = Math.random();
+    if(rnd < FISH_RATE){
+      let type = Math.random();
+      let add = 1,sysText = "";
+      if(type < RATE_NORMAL){
+        sysText = "钓鱼成功，收获1条小鱼~";
+        addSystemMsg(sysText,"other");
+      }else if(type < RATE_NORMAL+RATE_RARE){
+        add = 3;
+        sysText = "收获稀有锦鲤，额外+3鱼";
+        let broad = `🎉【系统公告】${userData.nick}钓到稀有锦鲤！额外+3鱼`;
+        userData.koiCount++;
+        addSystemMsg(sysText,"other");
+        addPublicMsg("系统",broad,"announce-rare");
+        playKoiSound();
+      }else{
+        add = 10;
+        sysText = "收获史诗大鲨鱼，额外+10鱼";
+        let broad = `🔥【全频道公告】${userData.nick}钓到史诗大鲨鱼！额外+10鱼`;
+        userData.sharkCount++;
+        addSystemMsg(sysText,"other");
+        addPublicMsg("系统",broad,"announce-legend");
+        playSharkSound();
+      }
+      userData.fishCount += add;
+      calcStar();
+      renderUserInfo();
+      renderFishStat();
+      refreshUserList();
+      saveData();
+    }else{
+      addSystemMsg("空竿了，下次再来~","other");
+    }
+  },FISH_INTERVAL);
+}
+
+// 公屏消息
+function addPublicMsg(name,text,type){
+  let wrap = document.getElementById("publicLog");
+  let item = document.createElement("div");
+  let star = getStarHtml(userData.star,userData.reincarnate);
+  item.className = `item ${type}`;
+  item.innerHTML = `【${star}${name}】：${text}`;
+  wrap.appendChild(item);
+  wrap.scrollTop = wrap.scrollHeight;
+  setTimeout(()=>item.remove(), getMsgTime()*1000);
+}
+function sendPublic(){
+  let val = document.getElementById("publicInput").value.trim();
+  if(!val)return;
+  addPublicMsg(userData.nick,val,"self");
+  document.getElementById("publicInput").value = "";
+}
+
+// 系统公告
+function addSystemMsg(text,type){
+  let wrap = document.getElementById("systemLog");
+  let item = document.createElement("div");
+  item.className = `item ${type}`;
+  item.innerHTML = `【系统】：${text}`;
+  wrap.appendChild(item);
+  wrap.scrollTop = wrap.scrollHeight;
+  setTimeout(()=>item.remove(), getMsgTime()*1000);
+}
+
+// 私聊消息 支持点击对方名字快速选中
+function addPrivateMsg(fromName,text,isSelf = false){
+  let wrap = document.getElementById("privateLog");
+  let item = document.createElement("div");
+  item.className = "item private-text";
+  let nameHtml = isSelf 
+    ? `<span>${fromName}</span>` 
+    : `<span class="private-name" onclick="setTargetUser('${fromName}')">${fromName}</span>`;
+  item.innerHTML = `${nameHtml}：${text}`;
+  wrap.appendChild(item);
+  wrap.scrollTop = wrap.scrollHeight;
+  setTimeout(()=>item.remove(), getMsgTime()*1000);
+}
+
+// 发送私聊校验
+function sendPrivate(){
+  let val = document.getElementById("privateInput").value.trim();
+  if(!val)return;
+  if(!targetPrivateUser){
+    alert("请先选择私聊对象！");
+    return;
+  }
+  addPrivateMsg(userData.nick,val,true);
+  document.getElementById("privateInput").value = "";
+}
+
+init();
+</script>
 </body>
 </html>
