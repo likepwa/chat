@@ -63,7 +63,15 @@ body{background:#f5f5f5;font-size:14px;color:#333;}
 }
 
 .chat-log{height:320px;border:1px solid #eee;padding:10px;overflow-y:auto;}
-.system-log{flex:1;border:1px solid #eee;padding:10px;overflow-y:auto;background:#fafafa;}
+/* 系统公告固定高度，只展示5条左右，超出滚动 */
+.system-log{
+  flex:unset;
+  height: 180px;
+  border:1px solid #eee;
+  padding:10px;
+  overflow-y:auto;
+  background:#fafafa;
+}
 .private-log{flex:1;border:1px solid #eee;padding:10px;overflow-y:auto;margin-bottom:10px;}
 .private-title{margin-bottom:8px;font-weight:bold;color:#9c27b0;padding-bottom:6px;border-bottom:1px solid #eee;}
 
@@ -95,10 +103,24 @@ button:hover{opacity:.9;}
 .star4{color:#f53f3f;}
 .star5{color:#ff7d00;}
 
-/* 手机端自适应 */
+/* 手机端自适应 仅修改移动端，电脑完全不变 */
 @media screen and (max-width:900px){
-  .container{flex-wrap:wrap;width:100%;height:auto;padding:10px;}
-  .user-list,.main-box,.side-box{width:100%;height:auto;}
+  .container{
+    flex-direction: column;
+    flex-wrap:wrap;
+    width:100%;
+    height:auto;
+    padding:10px;
+    margin:0;
+  }
+  /* 强制单列堆叠 + 你指定顺序 */
+  .side-box{order:1;width:100%;height:auto;}
+  .main-box{order:2;width:100%;height:auto;}
+  .user-list{order:3;width:100%;height:auto;}
+
+  .info-card{height:auto;}
+  .chat-log{height:240px;}
+  .private-log{height:200px;}
 }
 </style>
 </head>
